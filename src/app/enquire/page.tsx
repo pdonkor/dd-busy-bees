@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import Image from "next/image";
+import Link from "next/link";
 import Script from "next/script";
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/form-status";
@@ -17,7 +19,10 @@ export default async function EnquirePage() {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <main className="mx-auto max-w-xl px-4 py-10">
-      <p className="text-sm font-semibold uppercase tracking-wide text-amber-700">DD Busy Bees Montessori</p>
+      <Link href="/" className="flex items-center gap-2">
+        <Image src="/logo.png" alt="" width={48} height={48} className="h-12 w-12" />
+        <span className="text-sm font-semibold uppercase tracking-wide text-amber-700">DD Busy Bees Montessori</span>
+      </Link>
       <h1 className="mt-1 text-3xl font-semibold text-stone-900">Ask about a place</h1>
       <p className="mt-2 text-stone-600">
         Tell us a little about your child and we&apos;ll call you to arrange a visit. It only takes a minute.

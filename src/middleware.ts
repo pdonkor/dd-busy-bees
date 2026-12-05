@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { contentSecurityPolicy, makeNonce } from "@/lib/csp";
 
+// "/" is the public welcome page; it only matches exactly (see isPublic below).
 const PUBLIC_PATHS = ["/sw.js", "/manifest.webmanifest", "/login", "/invite", "/api/hooks", "/api/cron", "/api/webhooks", "/enquire"];
 
 /**
@@ -48,7 +49,7 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+  const isPublic = path === "/" || PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
