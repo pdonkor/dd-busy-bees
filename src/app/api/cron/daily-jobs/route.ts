@@ -11,7 +11,8 @@ export const maxDuration = 60;
 /**
  * Runs every morning (see vercel.json):
  *  - issues termly invoices once a term has started, if nobody has done it by hand;
- *  - on Mondays, sends SMS reminders for overdue balances (at most one a week per family).
+ *  - on Mondays, sends SMS reminders for overdue balances (at most one a week per family);
+ *  - deletes old enquiries, SMS records and PIN attempts (see docs/DATA-PROTECTION.md).
  */
 export async function GET(request: Request) {
   if (!isCronRequest(request)) return NextResponse.json({ error: "unauthorised" }, { status: 401 });
@@ -36,5 +37,7 @@ export async function GET(request: Request) {
       result[`reminders:${s.id}`] = await sendFeeReminders(admin, s.id, `week:${date}`, serverEnv().APP_URL, date);
     }
   }
+  const { data: retention, error: retentionError } = await admin.rpc("run_retention");
+  result.retention = retentionError ? { error: retentionError.message } : retention;
   return NextResponse.json(result);
 }

@@ -4,7 +4,7 @@ import { contentSecurityPolicy, makeNonce } from "@/lib/csp";
 import { hasSupabaseEnv } from "@/lib/env";
 
 // "/" is the public welcome page; it only matches exactly (see isPublic below).
-const PUBLIC_PATHS = ["/sw.js", "/manifest.webmanifest", "/login", "/invite", "/api/hooks", "/api/cron", "/api/webhooks", "/enquire"];
+const PUBLIC_PATHS = ["/sw.js", "/manifest.webmanifest", "/login", "/invite", "/api/hooks", "/api/cron", "/api/webhooks", "/enquire", "/privacy", "/terms"];
 
 /**
  * Keeps the login session fresh on every request and sends logged-out visitors to /login.

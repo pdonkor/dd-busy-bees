@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/form-status";
@@ -13,7 +14,7 @@ export default async function ParentChildPage({ params }: { params: Promise<{ id
   const { data: child } = await supabase
     .from("children")
     .select(
-      "id, first_name, last_name, allergies, medical_notes, doctor_name, doctor_phone, photo_consent, outings_consent, enrolment_submitted_at",
+      "id, first_name, last_name, allergies, medical_notes, doctor_name, doctor_phone, photo_consent, outings_consent, health_consent, enrolment_submitted_at",
     )
     .eq("id", id)
     .maybeSingle();
@@ -60,6 +61,17 @@ export default async function ParentChildPage({ params }: { params: Promise<{ id
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="outings_consent" defaultChecked={child.outings_consent} className="mt-1" />
               <span>{child.first_name} may go on supervised school outings.</span>
+            </label>
+            <label className="flex items-start gap-2 border-t border-stone-100 pt-3 text-sm">
+              <input type="checkbox" name="health_consent" required defaultChecked={child.health_consent} className="mt-1" />
+              <span>
+                I agree that the school may keep {child.first_name}&apos;s health details above so staff can keep them safe,
+                and I have read the{" "}
+                <Link href="/privacy" target="_blank" className="text-amber-800 underline">
+                  privacy notice
+                </Link>
+                . I have told my emergency contacts that I am giving the school their details.
+              </span>
             </label>
             <SubmitButton>{child.enrolment_submitted_at ? "Save changes" : "Submit enrolment form"}</SubmitButton>
           </ActionForm>

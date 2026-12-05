@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { firstIssue, type ActionState } from "@/lib/action-state";
 import { requireRole } from "@/lib/auth";
+import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 import { normaliseGhanaPhone } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,6 +19,9 @@ export async function submitEnrolment(childId: string, _prev: ActionState, formD
   const text = (k: string, max: number) => String(formData.get(k) ?? "").trim().slice(0, max);
   const doctorPhone = text("doctor_phone", 30);
   if (doctorPhone && !/^[+\d\s()-]{6,30}$/.test(doctorPhone)) return { error: "Check the doctor's phone number." };
+  if (formData.get("health_consent") !== "on") {
+    return { error: "Please tick the box to agree to the school keeping these details." };
+  }
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_enrolment", {
     target_child: uuid.parse(childId),
@@ -27,6 +31,8 @@ export async function submitEnrolment(childId: string, _prev: ActionState, formD
     p_doctor_phone: doctorPhone,
     p_photo_consent: formData.get("photo_consent") === "on",
     p_outings_consent: formData.get("outings_consent") === "on",
+    p_health_consent: true,
+    p_notice_version: PRIVACY_NOTICE_VERSION,
   });
   if (error) return { error: FAILED };
   revalidatePath(`/parent/child/${childId}`);

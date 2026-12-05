@@ -5,6 +5,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/form-status";
+import { LegalLinks } from "@/components/legal-links";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { submitEnquiry } from "./actions";
 
@@ -86,13 +87,25 @@ export default async function EnquirePage() {
               <input name="website" tabIndex={-1} autoComplete="off" />
             </label>
           </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="privacy_ok" required className="mt-1" />
+            <span>
+              I have read the{" "}
+              <Link href="/privacy" target="_blank" className="text-amber-800 underline">
+                privacy notice
+              </Link>{" "}
+              and agree that the school may use these details to contact me about a place.
+            </span>
+          </label>
           {siteKey && <div className="cf-turnstile" data-sitekey={siteKey} />}
           <SubmitButton pendingText="Sending…">Send enquiry</SubmitButton>
           <p className="text-xs text-stone-500">
-            We use these details only to contact you about a place, as required by Ghana&apos;s Data Protection Act, 2012.
+            We only use these details to contact you about a place, and delete them after 12 months if your child
+            doesn&apos;t join us.
           </p>
         </ActionForm>
       </div>
+      <LegalLinks className="mt-6" />
       {siteKey && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" nonce={nonce} async defer />}
     </main>
   );
