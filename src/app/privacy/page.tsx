@@ -193,8 +193,15 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p>
-            To use these rights, send a message to the office in the app, speak to the school office, or write to us at{" "}
-            {SCHOOL_CONTACT.address}. We will reply within 21 days.
+            To use these rights, send a message to the office in the app, call us on{" "}
+            <a href={SCHOOL_CONTACT.phoneHref} className="text-amber-800 underline">
+              {SCHOOL_CONTACT.phone}
+            </a>
+            , email{" "}
+            <a href={`mailto:${SCHOOL_CONTACT.email}`} className="text-amber-800 underline">
+              {SCHOOL_CONTACT.email}
+            </a>
+            , or write to us at {SCHOOL_CONTACT.address}. We will reply within 21 days.
           </p>
         </Section>
 

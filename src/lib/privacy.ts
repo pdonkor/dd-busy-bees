@@ -9,4 +9,7 @@ export const PRIVACY_NOTICE_VERSION = "2026-12-05";
 export const SCHOOL_CONTACT = {
   name: "DD Busy Bees Montessori",
   address: "Afienya, Dodowa Road (Atta Mensah), Greater Accra, Ghana",
+  phone: "053 320 4468",
+  phoneHref: "tel:+233533204468",
+  email: "ddbusybees.nursery@yahoo.com",
 };

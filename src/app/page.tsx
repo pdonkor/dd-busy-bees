@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { LegalLinks } from "@/components/legal-links";
+import { SCHOOL_CONTACT } from "@/lib/privacy";
 import { redirect } from "next/navigation";
 import { Bee, FeatureIcon, Flower, HoneycombBackground } from "@/components/illustrations";
 import { getCurrentUser, HOME_BY_ROLE } from "@/lib/auth";
@@ -219,6 +220,15 @@ export default async function Home() {
             <div>
               <p className="font-semibold text-stone-900">DD Busy Bees Montessori</p>
               <p>Afienya, Dodowa Road (Atta Mensah)</p>
+              <p>
+                <a href={SCHOOL_CONTACT.phoneHref} className="hover:underline">
+                  {SCHOOL_CONTACT.phone}
+                </a>
+                {" · "}
+                <a href={`mailto:${SCHOOL_CONTACT.email}`} className="hover:underline">
+                  {SCHOOL_CONTACT.email}
+                </a>
+              </p>
             </div>
           </div>
           <div className="space-y-1">
