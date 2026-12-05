@@ -13,6 +13,17 @@ export function publicEnv() {
   });
 }
 
+/**
+ * Whether the Supabase settings are present. Before they are set (for example a fresh
+ * Vercel project), the public pages still load instead of every page failing.
+ */
+export function hasSupabaseEnv() {
+  return publicSchema.safeParse({
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  }).success;
+}
+
 /** Secrets that must only ever be read on the server. */
 export function serverEnv() {
   return z

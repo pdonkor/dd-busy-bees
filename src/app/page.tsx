@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bee, FeatureIcon, Flower, HoneycombBackground } from "@/components/illustrations";
 import { getCurrentUser, HOME_BY_ROLE } from "@/lib/auth";
+import { hasSupabaseEnv } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -43,19 +44,7 @@ const PARENT_APP = [
 ];
 
 export default async function Home() {
-  const user = await getCurrentUser();
-  if (user) redirect(HOME_BY_ROLE[user.role]);
-
-  // Logged in but no active profile (e.g. deactivated): end the session.
-  const supabase = await createClient();
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser();
-  if (authUser) {
-    await supabase.auth.signOut();
-    redirect("/login?inactive=1");
-  }
-
+  if (hasSupabaseEnv()) await sendSignedInUsersHome();
   return (
     <div className="bg-amber-50/60 text-stone-800">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
@@ -236,4 +225,19 @@ export default async function Home() {
       </footer>
     </div>
   );
+}
+
+async function sendSignedInUsersHome() {
+  const user = await getCurrentUser();
+  if (user) redirect(HOME_BY_ROLE[user.role]);
+
+  // Logged in but no active profile (e.g. deactivated): end the session.
+  const supabase = await createClient();
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+  if (authUser) {
+    await supabase.auth.signOut();
+    redirect("/login?inactive=1");
+  }
 }

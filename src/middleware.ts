@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { contentSecurityPolicy, makeNonce } from "@/lib/csp";
+import { hasSupabaseEnv } from "@/lib/env";
 
 // "/" is the public welcome page; it only matches exactly (see isPublic below).
 const PUBLIC_PATHS = ["/sw.js", "/manifest.webmanifest", "/login", "/invite", "/api/hooks", "/api/cron", "/api/webhooks", "/enquire"];
@@ -26,6 +27,21 @@ export async function middleware(request: NextRequest) {
     return res;
   };
   let response = next();
+  const path = request.nextUrl.pathname;
+  const isPublic = path === "/" || PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+  const toLogin = () => {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = "";
+    return NextResponse.redirect(url);
+  };
+
+  // Supabase not configured yet: serve the public pages and send everything else to /login,
+  // rather than failing every request.
+  if (!hasSupabaseEnv()) {
+    if (!isPublic) return toLogin();
+    return response;
+  }
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -48,14 +64,7 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const path = request.nextUrl.pathname;
-  const isPublic = path === "/" || PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
-  if (!user && !isPublic) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
+  if (!user && !isPublic) return toLogin();
   return response;
 }
 
