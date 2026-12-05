@@ -26,14 +26,18 @@ or texted until you switch to live keys at the end.
 ## 2. Vercel (hosting)
 
 1. Sign up at vercel.com with the GitHub account that owns `pdonkor/dd-busy-bees` and
-   import the repository. Use the **Pro** plan (the free plan is for non-commercial use,
+   import the repository (https://vercel.com/new/import?s=https://github.com/pdonkor/dd-busy-bees).
+   Vercel detects Next.js; leave the build settings as they are. Use the **Pro** plan (the free plan is for non-commercial use,
    and the scheduled jobs need Pro).
 2. In **Settings → Environment Variables**, add every name from `.env.example`.
    Generate `CLOCK_QR_SECRET` and `CRON_SECRET` with `openssl rand -base64 48`
    (or any password generator, 40+ characters).
 3. Deploy. Add your domain (for example `app.ddbusybees.com`) under **Settings → Domains**
    and set `APP_URL` to it.
-4. The scheduled jobs in `vercel.json` start automatically: the parent SMS summary at
+4. Optional, for Claude Code: `.mcp.json` includes Vercel's MCP server
+   (`https://mcp.vercel.com`). On first use it opens a Vercel sign-in in the browser, then
+   Claude can read deployments and build logs. Keep confirmation on for anything it changes.
+5. The scheduled jobs in `vercel.json` start automatically: the parent SMS summary at
    16:00 on school days, and a 06:00 job that issues termly invoices on the first day of
    term and sends overdue-fee reminders on Mondays.
 
