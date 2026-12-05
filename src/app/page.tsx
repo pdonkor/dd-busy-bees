@@ -221,10 +221,6 @@ export default async function Home() {
               <p className="font-semibold text-stone-900">DD Busy Bees Montessori</p>
               <p>Afienya, Dodowa Road (Atta Mensah)</p>
               <p>
-                <a href={SCHOOL_CONTACT.phoneHref} className="hover:underline">
-                  {SCHOOL_CONTACT.phone}
-                </a>
-                {" · "}
                 <a href={`mailto:${SCHOOL_CONTACT.email}`} className="hover:underline">
                   {SCHOOL_CONTACT.email}
                 </a>

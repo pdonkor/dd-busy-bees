@@ -193,11 +193,7 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p>
-            To use these rights, send a message to the office in the app, call us on{" "}
-            <a href={SCHOOL_CONTACT.phoneHref} className="text-amber-800 underline">
-              {SCHOOL_CONTACT.phone}
-            </a>
-            , email{" "}
+            To use these rights, send a message to the office in the app, email{" "}
             <a href={`mailto:${SCHOOL_CONTACT.email}`} className="text-amber-800 underline">
               {SCHOOL_CONTACT.email}
             </a>

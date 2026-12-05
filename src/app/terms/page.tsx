@@ -92,11 +92,7 @@ export default function TermsPage() {
             the office cancels it with a written reason, so there is always a clear record.
           </p>
           <p>
-            You can call us on{" "}
-            <a href={SCHOOL_CONTACT.phoneHref} className="text-amber-800 underline">
-              {SCHOOL_CONTACT.phone}
-            </a>
-            , email{" "}
+            You can email us at{" "}
             <a href={`mailto:${SCHOOL_CONTACT.email}`} className="text-amber-800 underline">
               {SCHOOL_CONTACT.email}
             </a>{" "}
