@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { Client } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 // Runs the real migrations against a throwaway Postgres database and checks the
 // access rules from each role's point of view. Needs TEST_DATABASE_URL pointing
@@ -788,13 +788,13 @@ describe.skipIf(!adminUrl)("database access rules", () => {
 
     it("lets a parent fill in only their own child's enrolment pack and only request pick-up people", async () => {
       const saved = await as(ids.parent1, async (c) => {
-        await c.query(`select public.submit_enrolment($1, 'Peanuts', '', 'Dr Asante', '0302000000', true, false)`, [ids.child1]);
+        await c.query(`select public.submit_enrolment($1, 'Peanuts', '', 'Dr Asante', '0302000000', true, false, true, 'v1')`, [ids.child1]);
         await c.query("reset role");
         return (await c.query(`select allergies, photo_consent from public.children where id = $1`, [ids.child1])).rows[0];
       });
       expect(saved).toEqual({ allergies: "Peanuts", photo_consent: true });
       await expect(
-        as(ids.parent1, (c) => c.query(`select public.submit_enrolment($1, 'x', '', '', '', true, true)`, [ids.child2])),
+        as(ids.parent1, (c) => c.query(`select public.submit_enrolment($1, 'x', '', '', '', true, true, true, 'v1')`, [ids.child2])),
       ).rejects.toThrow(/not your child/);
       try {
         await expect(
@@ -826,7 +826,10 @@ describe.skipIf(!adminUrl)("database access rules", () => {
         expect(await as(ids.teacher1, async (c) => (await c.query(`select * from public.emergency_contacts`)).rowCount)).toBe(0);
         expect(await as(ids.parent1, async (c) => (await c.query(`select * from public.emergency_contacts`)).rowCount)).toBe(1);
       } finally {
-        await db.query(`update public.children set allergies = null, photo_consent = false, doctor_name = null, doctor_phone = null`);
+        await db.query(
+          `update public.children set allergies = null, photo_consent = false, doctor_name = null, doctor_phone = null, health_consent = false, enrolment_submitted_at = null`,
+        );
+        await db.query(`delete from public.consent_records`);
         await db.query(`delete from public.authorised_pickups`);
         await db.query(`delete from public.emergency_contacts`);
       }
@@ -925,6 +928,165 @@ describe.skipIf(!adminUrl)("database access rules", () => {
       await expect(as(null, (c) => c.query(`select public.set_receipt_email('a@example.com')`))).rejects.toThrow(
         /permission denied/,
       );
+    });
+  });
+  describe("data protection", () => {
+    afterEach(async () => {
+      await db.query(`delete from public.consent_records`);
+      await db.query(`delete from public.media`);
+      await db.query(`delete from public.activity_children`);
+      await db.query(`delete from public.activity_logs`);
+      await db.query(`delete from public.emergency_contacts`);
+      await db.query(`delete from public.enquiries`);
+      await db.query(
+        `update public.children set status = 'active', left_date = null, allergies = null, medical_notes = null, doctor_name = null,
+           photo_consent = false, outings_consent = false, health_consent = false, enrolment_submitted_at = null, details_cleared_at = null`,
+      );
+    });
+
+    it("needs health consent for the enrolment form and records each consent change", async () => {
+      await expect(
+        as(ids.parent1, (c) => c.query(`select public.submit_enrolment($1, 'Peanuts', '', '', '', true, false, false, 'v1')`, [ids.child1])),
+      ).rejects.toThrow(/health consent required/);
+      await expect(
+        as(ids.parent1, (c) => c.query(`select public.submit_enrolment($1, 'Peanuts', '', '', '', true, false, true, '')`, [ids.child1])),
+      ).rejects.toThrow(/privacy notice version required/);
+
+      const submit = (photos: boolean, version: string) =>
+        db.query("begin").then(async () => {
+          await db.query("set local role authenticated");
+          await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: ids.parent1, aal: "aal1" })]);
+          await db.query(`select public.submit_enrolment($1, 'Peanuts', '', '', '', $2, false, true, $3)`, [ids.child1, photos, version]);
+          await db.query("commit");
+        });
+      await submit(true, "v1");
+      await submit(true, "v1"); // nothing changed: nothing new recorded
+      await submit(false, "v2"); // photo consent withdrawn, new notice
+      const { rows } = await db.query(
+        `select kind, granted, notice_version, given_by from public.consent_records where child_id = $1 order by id`,
+        [ids.child1],
+      );
+      expect(rows.map((r) => `${r.kind}:${r.granted}:${r.notice_version}`)).toEqual([
+        "privacy_notice:true:v1",
+        "health_data:true:v1",
+        "photos:true:v1",
+        "outings:false:v1",
+        "privacy_notice:true:v2",
+        "photos:false:v2",
+      ]);
+      expect(rows.every((r) => r.given_by === ids.parent1)).toBe(true);
+
+      expect(await as(ids.parent1, async (c) => (await c.query(`select * from public.consent_records`)).rowCount)).toBe(6);
+      expect(await as(ids.parent2, async (c) => (await c.query(`select * from public.consent_records`)).rowCount)).toBe(0);
+      expect(await as(ids.teacher1, async (c) => (await c.query(`select * from public.consent_records`)).rowCount)).toBe(0);
+      expect(await as(ids.adminA, async (c) => (await c.query(`select * from public.consent_records`)).rowCount)).toBe(6);
+      await expect(
+        as(ids.adminA, (c) => c.query(`update public.consent_records set granted = true`)),
+      ).rejects.toThrow(/permission denied/);
+      await expect(
+        as(ids.parent1, (c) =>
+          c.query(
+            `insert into public.consent_records (school_id, child_id, kind, granted, notice_version) values ($1, $2, 'photos', true, 'v1')`,
+            [ids.schoolA, ids.child1],
+          ),
+        ),
+      ).rejects.toThrow(/permission denied/);
+    });
+
+    it("lets only the owner clear a departed child's details, photos and audit copies", async () => {
+      const log = "a0000000-0000-0000-0000-0000000000f8";
+      await db.query(
+        `update public.children set allergies = 'Peanuts', medical_notes = 'Asthma', doctor_name = 'Dr A' where id in ($1, $2)`,
+        [ids.child1, ids.child2],
+      );
+      await db.query(`insert into public.emergency_contacts (school_id, child_id, full_name, phone) values ($1, $2, 'Auntie', '0240000000')`, [
+        ids.schoolA,
+        ids.child1,
+      ]);
+      await db.query(`insert into public.activity_logs (id, school_id, kind, body, logged_by) values ($1, $2, 'note', 'x', $3)`, [
+        log,
+        ids.schoolA,
+        ids.adminA,
+      ]);
+      await db.query(`insert into public.activity_children (log_id, child_id, school_id) values ($1, $2, $3)`, [log, ids.child1, ids.schoolA]);
+      await db.query(`insert into public.media (school_id, log_id, path, thumb_path) values ($1, $2, 'solo.jpg', 'solo-t.jpg')`, [
+        ids.schoolA,
+        log,
+      ]);
+      const clear = (u: string, child = ids.child1) =>
+        as(u, async (c) => (await c.query(`select public.clear_left_child_details($1) as paths`, [child])).rows[0].paths);
+
+      await expect(clear(ids.ownerA)).rejects.toThrow(/has not left/);
+      await db.query(`update public.children set status = 'left', left_date = '2025-07-31' where id = $1`, [ids.child1]);
+      await expect(clear(ids.adminA)).rejects.toThrow(/not allowed/);
+      await expect(clear(ids.parent1)).rejects.toThrow(/not allowed/);
+      await expect(clear(ids.ownerB)).rejects.toThrow(/not allowed/);
+
+      await db.query("begin");
+      await db.query("set local role authenticated");
+      await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: ids.ownerA, aal: "aal2" })]);
+      const { rows } = await db.query(`select public.clear_left_child_details($1) as paths`, [ids.child1]);
+      await db.query("commit");
+      expect([...rows[0].paths].sort()).toEqual(["solo-t.jpg", "solo.jpg"]);
+
+      const kid = (await db.query(`select first_name, allergies, medical_notes, doctor_name, details_cleared_at from public.children where id = $1`, [ids.child1])).rows[0];
+      expect(kid).toMatchObject({ first_name: "Ama", allergies: null, medical_notes: null, doctor_name: null });
+      expect(kid.details_cleared_at).not.toBeNull();
+      expect((await db.query(`select * from public.emergency_contacts where child_id = $1`, [ids.child1])).rowCount).toBe(0);
+      expect((await db.query(`select * from public.media`)).rowCount).toBe(0);
+      const leaks = await db.query(
+        `select * from public.audit_log where (table_name = 'children' and record_id = $1 and (old_data::text like '%Asthma%' or new_data::text like '%Asthma%'))
+           or (table_name = 'emergency_contacts' and (old_data::text like '%Auntie%' or new_data::text like '%Auntie%'))`,
+        [ids.child1],
+      );
+      expect(leaks.rowCount).toBe(0);
+      // The other child's details are untouched.
+      expect((await db.query(`select allergies from public.children where id = $1`, [ids.child2])).rows[0].allergies).toBe("Peanuts");
+    });
+
+    it("keeps a group photo while another child in it is still at the school", async () => {
+      const log = "a0000000-0000-0000-0000-0000000000f7";
+      await db.query(`insert into public.activity_logs (id, school_id, kind, body, logged_by) values ($1, $2, 'note', 'x', $3)`, [
+        log,
+        ids.schoolA,
+        ids.adminA,
+      ]);
+      await db.query(`insert into public.activity_children (log_id, child_id, school_id) values ($1, $2, $4), ($1, $3, $4)`, [
+        log,
+        ids.child1,
+        ids.child2,
+        ids.schoolA,
+      ]);
+      await db.query(`insert into public.media (school_id, log_id, path, thumb_path) values ($1, $2, 'group.jpg', 'group-t.jpg')`, [
+        ids.schoolA,
+        log,
+      ]);
+      await db.query(`update public.children set status = 'left', left_date = '2025-07-31' where id = $1`, [ids.child1]);
+      const paths = await as(ids.ownerA, async (c) => (await c.query(`select public.clear_left_child_details($1) as p`, [ids.child1])).rows[0].p);
+      expect(paths).toEqual([]);
+      expect((await db.query(`select * from public.media`)).rowCount).toBe(1);
+    });
+
+    it("deletes old enquiries and their audit copies, and only the server can run it", async () => {
+      await db.query(
+        `insert into public.enquiries (school_id, parent_name, phone, child_first_name, child_last_name, child_dob) values
+          ($1, 'Old Enquirer', '0240000001', 'A', 'B', '2022-01-01'),
+          ($1, 'New Enquirer', '0240000002', 'C', 'D', '2022-01-01')`,
+        [ids.schoolA],
+      );
+      // The table's trigger stamps updated_at, so backdate with it switched off.
+      await db.query(`alter table public.enquiries disable trigger same_school`);
+      await db.query(`update public.enquiries set updated_at = now() - interval '13 months' where parent_name = 'Old Enquirer'`);
+      await db.query(`alter table public.enquiries enable trigger same_school`);
+      await expect(as(ids.ownerA, (c) => c.query(`select public.run_retention()`))).rejects.toThrow(/permission denied/);
+      const { rows } = await db.query(`select public.run_retention() as r`);
+      expect(rows[0].r.enquiries).toBe(1);
+      const left = await db.query(`select parent_name from public.enquiries`);
+      expect(left.rows.map((r) => r.parent_name)).toEqual(["New Enquirer"]);
+      const audit = await db.query(
+        `select * from public.audit_log where table_name = 'enquiries' and (old_data::text like '%Old Enquirer%' or new_data::text like '%Old Enquirer%')`,
+      );
+      expect(audit.rowCount).toBe(0);
     });
   });
 });

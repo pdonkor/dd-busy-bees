@@ -10,6 +10,7 @@ School management web app for DD Busy Bees Montessori school (Ghana).
 Design: https://claude.ai/code/artifact/2001570c-8d0a-46f4-a0f7-c081915e5223
 
 Going live (Supabase, Vercel, SMS, Paystack): see [docs/SETUP.md](docs/SETUP.md).
+Data protection (privacy notice, consent, retention, breach plan): see [docs/DATA-PROTECTION.md](docs/DATA-PROTECTION.md).
 
 ## Development
 

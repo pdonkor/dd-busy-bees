@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { LegalLinks } from "@/components/legal-links";
 import { redirect } from "next/navigation";
 import { Bee, FeatureIcon, Flower, HoneycombBackground } from "@/components/illustrations";
 import { getCurrentUser, HOME_BY_ROLE } from "@/lib/auth";
@@ -220,7 +221,10 @@ export default async function Home() {
               <p>Afienya, Dodowa Road (Atta Mensah)</p>
             </div>
           </div>
-          <p>© {new Date().getFullYear()} DD Busy Bees Montessori</p>
+          <div className="space-y-1">
+            <p>© {new Date().getFullYear()} DD Busy Bees Montessori</p>
+            <LegalLinks className="sm:justify-end" />
+          </div>
         </div>
       </footer>
     </div>

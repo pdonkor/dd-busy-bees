@@ -5,6 +5,7 @@ import { z } from "zod";
 import { firstIssue, type ActionState } from "@/lib/action-state";
 import { serverEnv } from "@/lib/env";
 import { normaliseGhanaPhone } from "@/lib/phone";
+import { PRIVACY_NOTICE_VERSION } from "@/lib/privacy";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hashToken } from "@/lib/tokens";
 
@@ -34,6 +35,7 @@ const enquirySchema = z.object({
     .pipe(z.string().date().nullable()),
   sessions: z.string().trim().max(200).optional(),
   message: z.string().trim().max(2000).optional(),
+  privacy_ok: z.literal("on", { error: "Please confirm you have read the privacy notice." }),
 });
 
 async function passesBotCheck(token: string | null, ip: string): Promise<boolean> {
@@ -85,13 +87,15 @@ export async function submitEnquiry(_prev: ActionState, formData: FormData): Pro
 
   const schoolId = await publicSchoolId(admin);
   if (!schoolId) return { error: "Enquiries aren't open yet. Please call the school." };
+  const { privacy_ok: _agreed, ...enquiry } = parsed.data;
   const { error } = await admin.from("enquiries").insert({
-    ...parsed.data,
-    relationship: parsed.data.relationship || null,
-    sessions: parsed.data.sessions || null,
-    message: parsed.data.message || null,
+    ...enquiry,
+    relationship: enquiry.relationship || null,
+    sessions: enquiry.sessions || null,
+    message: enquiry.message || null,
     school_id: schoolId,
     ip_hash: ipHash,
+    privacy_notice_version: PRIVACY_NOTICE_VERSION,
   });
   if (error) return { error: "That didn't send. Please try again." };
   return thanks;

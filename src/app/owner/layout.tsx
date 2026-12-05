@@ -18,6 +18,7 @@ const NAV = [
   { href: "/owner/classes", label: "Classes" },
   { href: "/owner/curriculum", label: "Curriculum" },
   { href: "/owner/tasks", label: "Upkeep tasks" },
+  { href: "/owner/data", label: "Data protection" },
   { href: "/owner/settings", label: "Settings" },
 ];
 

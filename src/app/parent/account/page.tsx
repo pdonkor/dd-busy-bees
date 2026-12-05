@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/form-status";
 import { Card, Field, Input, PageHeader } from "@/components/ui";
@@ -61,6 +62,24 @@ export default async function AccountPage() {
             </Field>
             <SubmitButton variant="secondary">Save</SubmitButton>
           </ActionForm>
+        </Card>
+        <Card title="Your information">
+          <p className="mb-3 text-sm text-stone-600">
+            Download a copy of everything the school holds about you and your children. To correct or delete
+            something you can&apos;t change here, send the office a message. The{" "}
+            <Link href="/privacy" className="text-amber-800 underline">
+              privacy notice
+            </Link>{" "}
+            explains how your information is used.
+          </p>
+          {/* A plain link, not client navigation: the browser downloads the file. */}
+          <a
+            href="/parent/account/export"
+            download
+            className="inline-flex min-h-11 items-center rounded-lg border border-stone-300 px-4 font-medium text-stone-800 hover:bg-stone-50"
+          >
+            Download my data
+          </a>
         </Card>
       </div>
     </>

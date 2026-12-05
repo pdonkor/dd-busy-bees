@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { LegalLinks } from "@/components/legal-links";
 import { Alert } from "@/components/ui";
 import { LoginForm } from "./login-form";
 
@@ -25,6 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           New family? Ask about a place
         </Link>
       </p>
+      <LegalLinks className="mt-6" />
     </main>
   );
 }
